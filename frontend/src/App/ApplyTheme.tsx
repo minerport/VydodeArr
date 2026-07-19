@@ -5,10 +5,11 @@ import themes from 'Styles/Themes';
 
 function ApplyTheme() {
   const preferences = useSelector(createPersonalizedUiSelector());
-  const [systemTheme, setSystemTheme] = useState(
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   );
-  const theme = preferences.theme === 'system' ? systemTheme : preferences.theme;
+  const theme: 'dark' | 'light' | 'oled' =
+    preferences.theme === 'system' ? systemTheme : preferences.theme;
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -18,7 +19,9 @@ function ApplyTheme() {
   }, []);
 
   useEffect(() => {
-    Object.entries(themes[theme] ?? themes.dark).forEach(([key, value]) => {
+    const themeVariables = themes[theme] as Record<string, string>;
+
+    Object.entries(themeVariables).forEach(([key, value]) => {
       document.documentElement.style.setProperty(`--${key}`, value);
     });
     document.documentElement.style.setProperty('--accentColor', preferences.accentColor);

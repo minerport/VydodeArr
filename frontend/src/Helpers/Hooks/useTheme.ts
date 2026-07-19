@@ -5,7 +5,15 @@ import themes from 'Styles/Themes';
 
 const useTheme = () => {
   const { theme: selectedTheme } = useSelector(createPersonalizedUiSelector());
-  const [resolvedTheme, setResolvedTheme] = useState(selectedTheme);
+  const [resolvedTheme, setResolvedTheme] = useState<
+    'light' | 'dark' | 'oled'
+  >(
+    selectedTheme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : selectedTheme
+  );
 
   useEffect(() => {
     if (selectedTheme !== 'system') {
@@ -41,8 +49,7 @@ export default useTheme;
 
 export const useThemeColor = (color: string) => {
   const theme = useTheme();
-  const themeVariables = themes[theme];
+  const themeVariables = themes[theme] as Record<string, string>;
 
-  // @ts-expect-error - themeVariables is a string indexable type
   return themeVariables[color];
 };
