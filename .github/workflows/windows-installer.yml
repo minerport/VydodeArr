@@ -1,0 +1,57 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out VydodeArr
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.421
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.11.1
+          cache: yarn
+
+      - name: Install Yarn
+        run: npm install --global yarn@1.22.19
+
+      - name: Build VydodeArr
+        shell: bash
+        run: ./build.sh --backend --frontend --packages -f net8.0 -r win-x64
+
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --no-progress --yes
+
+      - name: Create installer
+        shell: powershell
+        run: |
+          $env:MAJORVERSION = '6.4.0'
+          $env:MINORVERSION = '${{ github.run_number }}'
+          $env:RADARRVERSION = '6.4.0.${{ github.run_number }}'
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" 'distribution\windows\setup\radarr.iss' '/DFramework=net8.0' '/DRuntime=win-x64'
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: VydodeArr-windows-x64-installer
+          path: distribution/windows/setup/output/VydodeArr.*.win-x64.exe
+          if-no-files-found: error
+          retention-days: 30
