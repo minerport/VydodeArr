@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { createSelector } from 'reselect';
-import AppState from 'App/State/AppState';
+import createPersonalizedUiSelector from 'Store/Selectors/createPersonalizedUiSelector';
 import themes from 'Styles/Themes';
 
-function createThemeSelector() {
-  return createSelector(
-    (state: AppState) => state.settings.ui.item.theme || window.Radarr.theme,
-    (theme) => theme
-  );
-}
-
 const useTheme = () => {
-  const selectedTheme = useSelector(createThemeSelector());
-  const [resolvedTheme, setResolvedTheme] = useState(selectedTheme);
+  const { theme: selectedTheme } = useSelector(createPersonalizedUiSelector());
+  const [resolvedTheme, setResolvedTheme] = useState<
+    'light' | 'dark' | 'oled'
+  >(
+    selectedTheme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : selectedTheme
+  );
 
   useEffect(() => {
-    if (selectedTheme !== 'auto') {
+    if (selectedTheme !== 'system') {
       setResolvedTheme(selectedTheme);
       return;
     }
@@ -49,8 +49,7 @@ export default useTheme;
 
 export const useThemeColor = (color: string) => {
   const theme = useTheme();
-  const themeVariables = themes[theme];
+  const themeVariables = themes[theme] as Record<string, string>;
 
-  // @ts-expect-error - themeVariables is a string indexable type
   return themeVariables[color];
 };
